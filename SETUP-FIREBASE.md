@@ -1,0 +1,58 @@
+# Firebase setup for RSVPs
+
+RSVPs are written from the browser straight into Firestore, collection `rsvps`.
+Each document has: `name`, `attending` (true/false), `adults`, `children`, `note`, `createdAt`.
+
+## 1. Create the project
+1. Go to https://console.firebase.google.com → **Create a project** (e.g. `ana-i-marko`).
+2. Google Analytics is not needed; you can turn it off.
+3. The free **Spark** plan is enough.
+
+## 2. Create the Firestore database
+1. **Build → Firestore Database → Create database**.
+2. Edition: **Standard**.
+3. Location: pick one in Europe, e.g. `eur3` (multi-region) or `europe-west3` (Frankfurt). This cannot be changed later.
+4. Start in **production mode**.
+
+## 3. Publish the security rules
+Rules tab → replace everything with the contents of `firestore.rules` → **Publish**.
+(Or with the CLI: `npx firebase-tools login`, then `npx firebase-tools deploy --only firestore:rules --project <project-id>`.)
+
+The rules let guests **create** RSVPs only, with validated fields. Nobody can read or change them from the website.
+
+## 4. Register the web app and paste the config
+1. Project settings (gear icon) → **General → Your apps → Web (`</>`)**.
+2. Nickname: anything. Do **not** tick Firebase Hosting (you're on Vercel).
+3. Copy the `firebaseConfig` values into `public/js/firebase-config.js`.
+
+These values are public by design; the rules are what protect the data.
+
+## 5. (Recommended) Lock the API key to your domain
+Google Cloud console → **APIs & Services → Credentials** → the "Browser key (auto created by Firebase)" →
+**Application restrictions: Websites**, add:
+- `https://<your-project>.vercel.app/*`
+- your custom domain, if any
+- `http://localhost:*/*` (for local testing)
+
+## 6. Test
+Deploy, submit a test RSVP, then check **Firestore Database → Data → rsvps**. Delete the test document afterwards.
+
+## Viewing RSVPs
+Use the Firestore data viewer in the console. It has no totals or CSV export;
+ask for a password-protected admin page if you want a guest list with sums.
+
+## Optional: spam protection
+If you get junk submissions, enable **App Check** with reCAPTCHA (Build → App Check) and enforce it for Firestore.
+This needs a small code addition in `public/js/rsvp.js`.
+
+---
+
+# Mapbox setup for the location maps
+
+1. Create a free account at https://account.mapbox.com (free tier: 50,000 static map loads/month).
+2. **Tokens → Create a token**: public scopes only (the default `styles:tiles` is what's needed).
+   Under **URL restrictions** add your site, e.g. `https://mia-i-antonio.vercel.app`.
+3. Paste the token (starts with `pk.`) into `MAPBOX_TOKEN` at the top of `public/js/maps.js`.
+
+Until a token is set, the maps fall back to a Google Maps embed.
+Coordinates and zoom per venue are the `data-lat` / `data-lon` / `data-zoom` attributes on each `.map` in `index.html`.

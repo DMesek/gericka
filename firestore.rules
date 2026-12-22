@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Guests can only add an RSVP. Nobody can read, edit or delete through the website;
+    // you view them in the Firebase console.
+    match /rsvps/{rsvpId} {
+      allow create: if isValidRsvp(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidRsvp(d) {
+      return d.keys().hasOnly(['name', 'attending', 'adults', 'children', 'adultNames', 'childNames', 'note', 'createdAt'])
+        && d.keys().hasAll(['name', 'attending', 'adults', 'children', 'adultNames', 'childNames', 'note', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+        && d.attending is bool
+        && d.adults is int && d.adults >= 0 && d.adults <= 10
+        && d.children is int && d.children >= 0 && d.children <= 10
+        && d.adultNames is list && d.adultNames.size() == d.adults
+        && d.childNames is list && d.childNames.size() == d.children
+        && d.note is string && d.note.size() <= 1000
+        && d.createdAt == request.time;
+    }
+  }
+}
