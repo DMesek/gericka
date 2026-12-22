@@ -39,17 +39,13 @@ Deploy, submit a test RSVP, then check **Firestore Database → Data → rsvps**
 
 ## Viewing RSVPs: `/admin`
 The password-protected page at `/admin` shows totals, the guest list and guests' notes.
-It calls `api/rsvps.js` (a Vercel Function), which checks the password and reads Firestore
-with the Admin SDK, so the security rules can keep blocking reads from the browser.
+It calls `api/rsvps.js` (a Vercel Function), which checks the password and then reads the
+`rsvps` collection through the Firestore REST API. This relies on the published rules allowing reads.
 
-1. Firebase console → Project settings → **Service accounts** → **Generate new private key**.
-   Keep the downloaded JSON private: it gives full access to the project.
-2. Vercel → Project → **Settings → Environment Variables**, add:
-   - `ADMIN_PASSWORD`: the password for `/admin`
-   - `FIREBASE_SERVICE_ACCOUNT`: the whole JSON file contents
-3. Redeploy (env changes only apply to new deployments).
+1. Vercel → Project → **Settings → Environment Variables**, add `ADMIN_PASSWORD`.
+2. Redeploy (env changes only apply to new deployments).
 
-For local testing, copy `.env.example` to `.env`, fill in the same two values and run `npx vercel dev`.
+For local testing, copy `.env.example` to `.env`, set `ADMIN_PASSWORD` and run `npx vercel dev`.
 `.env` is git-ignored.
 
 If a guest sends the form again, only their newest reply (matched by name) counts in the totals;

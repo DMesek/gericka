@@ -1,8 +1,9 @@
-// Admin-only RSVP list for /admin. Firestore rules block reads from the browser,
-// so this function reads with the Admin SDK after checking ADMIN_PASSWORD.
+// Admin-only RSVP list for /admin: checks ADMIN_PASSWORD, then reads the rsvps
+// collection through the Firestore REST API (the rules allow public reads).
 import { createHash, timingSafeEqual } from "node:crypto";
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { firebaseConfig } from "../public/js/firebase-config.js";
+
+const QUERY_URL = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:runQuery`;
 
 const hash = (s) => createHash("sha256").update(s).digest();
 
@@ -12,9 +13,34 @@ function passwordOk(given) {
   return timingSafeEqual(hash(given), hash(expected)); // hashing keeps lengths equal
 }
 
-function db() {
-  if (!getApps().length) initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
-  return getFirestore();
+// Firestore REST wraps every value in its type, e.g. { integerValue: "2" }.
+function decode(v) {
+  if ("stringValue" in v) return v.stringValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("arrayValue" in v) return (v.arrayValue.values ?? []).map(decode);
+  if ("mapValue" in v) return decodeFields(v.mapValue.fields ?? {});
+  return null;
+}
+const decodeFields = (fields) => Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, decode(v)]));
+
+async function fetchRsvps() {
+  const res = await fetch(QUERY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "rsvps" }],
+        orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }],
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`Firestore ${res.status}: ${await res.text()}`);
+  return (await res.json())
+    .filter((row) => row.document) // an empty result is a single row with only readTime
+    .map(({ document: doc }) => ({ id: doc.name.split("/").pop(), ...decodeFields(doc.fields ?? {}) }));
 }
 
 export default {
@@ -27,11 +53,6 @@ export default {
       return Response.json({ error: "unauthorized" }, { status: 401 });
     }
 
-    const snap = await db().collection("rsvps").orderBy("createdAt", "desc").get();
-    const rsvps = snap.docs.map((doc) => {
-      const d = doc.data();
-      return { id: doc.id, ...d, createdAt: d.createdAt?.toDate().toISOString() ?? null };
-    });
-    return Response.json({ rsvps }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ rsvps: await fetchRsvps() }, { headers: { "Cache-Control": "no-store" } });
   },
 };
