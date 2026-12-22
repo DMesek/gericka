@@ -37,9 +37,23 @@ Google Cloud console → **APIs & Services → Credentials** → the "Browser ke
 ## 6. Test
 Deploy, submit a test RSVP, then check **Firestore Database → Data → rsvps**. Delete the test document afterwards.
 
-## Viewing RSVPs
-Use the Firestore data viewer in the console. It has no totals or CSV export;
-ask for a password-protected admin page if you want a guest list with sums.
+## Viewing RSVPs: `/admin`
+The password-protected page at `/admin` shows totals, the guest list and guests' notes.
+It calls `api/rsvps.js` (a Vercel Function), which checks the password and reads Firestore
+with the Admin SDK, so the security rules can keep blocking reads from the browser.
+
+1. Firebase console → Project settings → **Service accounts** → **Generate new private key**.
+   Keep the downloaded JSON private: it gives full access to the project.
+2. Vercel → Project → **Settings → Environment Variables**, add:
+   - `ADMIN_PASSWORD`: the password for `/admin`
+   - `FIREBASE_SERVICE_ACCOUNT`: the whole JSON file contents
+3. Redeploy (env changes only apply to new deployments).
+
+For local testing, copy `.env.example` to `.env`, fill in the same two values and run `npx vercel dev`.
+`.env` is git-ignored.
+
+If a guest sends the form again, only their newest reply (matched by name) counts in the totals;
+older ones are still listed, dimmed. You can also use the Firestore data viewer in the console.
 
 ## Optional: spam protection
 If you get junk submissions, enable **App Check** with reCAPTCHA (Build → App Check) and enforce it for Firestore.

@@ -1,3 +1,6 @@
 .DS_Store
 .vercel
 .firebase
+.env
+.env.local
+node_modules
