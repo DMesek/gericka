@@ -38,9 +38,20 @@ Google Cloud console → **APIs & Services → Credentials** → the "Browser ke
 Deploy, submit a test RSVP, then check **Firestore Database → Data → rsvps**. Delete the test document afterwards.
 
 ## Viewing RSVPs: `/admin`
-The password-protected page at `/admin` shows totals, the guest list and guests' notes.
-It calls `api/rsvps.js` (a Vercel Function), which checks the password and then reads the
-`rsvps` collection through the Firestore REST API. This relies on the published rules allowing reads.
+The password-protected page at `/admin` has three tabs:
+- **Gosti**: totals, the guest list and guests' notes. **+ Dodaj gosta** adds a reply that came by paper card or phone;
+  it's saved in `rsvps` like an online reply (with `manual: true`), so it counts everywhere. **Uredi** on any
+  entry edits or deletes it.
+- **Troškovi**: enter a price per adult and per child to get the total cost for everyone coming.
+- **Stolovi**: set the number of tables and seats per table, then seat guests by tapping a guest and then a seat (or dragging with a mouse).
+
+Prices and the seating plan are saved to Firestore (`admin/prices` and `admin/plan`) as you edit, so they're
+the same on every device. If two devices edit at once, a save made on top of an outdated copy is refused
+and the page loads the newer version instead of overwriting it.
+
+The page calls `api/admin.js` (a Vercel Function), which checks the password and then reads the `rsvps`
+collection and reads/writes the `admin` documents through the Firestore REST API. This relies on the
+published rules allowing those reads and writes.
 
 1. Vercel → Project → **Settings → Environment Variables**, add `ADMIN_PASSWORD`.
 2. Redeploy (env changes only apply to new deployments).

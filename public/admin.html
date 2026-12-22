@@ -48,10 +48,11 @@
       margin: 0 auto;
       background: var(--bg);
       min-height: 100vh;
-      overflow: hidden;
+      overflow: clip; /* not hidden: that would break the sticky guest pool */
       box-shadow: 0 0 24px rgba(0, 0, 0, .08);
       border-bottom: 10px solid var(--accent);
     }
+    .card.wide { max-width: 1100px; } /* the seating plan needs room */
     @media (min-width: 640px) {
       .card { margin: 32px auto; min-height: 0; }
     }
@@ -91,7 +92,9 @@
       background: #fff; color: var(--ink);
       font: 400 16px/1.4 var(--sans);
     }
-    input:focus-visible, .btn:focus-visible, .choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    input:focus-visible, .btn:focus-visible, .choice input:focus-visible + span,
+    .tab:focus-visible, .stepper button:focus-visible, .person:focus-visible, .seat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .stepper input:focus-visible { outline: 0; }
 
     /* Login */
     .login form { display: grid; gap: 18px; max-width: 340px; margin: 8px auto 0; }
@@ -100,6 +103,20 @@
 
     /* Toolbar */
     .toolbar { display: flex; justify-content: center; gap: 10px; padding: 18px 16px 0; }
+
+    /* Tabs */
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      max-width: 488px; margin: 22px auto 0; padding: 4px;
+      background: var(--tint); border-radius: 999px;
+    }
+    @media (max-width: 560px) { .tabs { margin: 22px 20px 0; } }
+    .tab {
+      min-height: 42px; padding: 6px 8px; border: 0; border-radius: 999px;
+      background: transparent; color: var(--accent-dark);
+      font: 600 14px/1.2 var(--sans); cursor: pointer; transition: background .15s, color .15s;
+    }
+    .tab[aria-selected="true"] { background: var(--accent); color: var(--bg); }
 
     /* Counters */
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -146,6 +163,45 @@
     .guest-meta { margin: 8px 0 0; font-size: 13px; color: var(--ink-soft); }
     .guest-meta .flag { color: var(--error); }
     .empty { text-align: center; color: var(--ink-soft); margin: 12px 0; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .section-head h2 { margin: 0; }
+    .link { padding: 0; border: 0; background: none; color: var(--accent); font: 600 13px/1.4 var(--sans); text-decoration: underline; cursor: pointer; }
+
+    /* Add / edit a guest by hand */
+    dialog.sheet {
+      width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+      padding: 0; border: 0; border-radius: 22px;
+      background: var(--bg); color: var(--text);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .3);
+    }
+    dialog.sheet::backdrop { background: rgba(40, 42, 25, .45); }
+    .sheet form { display: grid; gap: 18px; padding: 28px 28px 24px; }
+    @media (max-width: 420px) { .sheet form { padding: 24px 20px 20px; } }
+    .sheet h2 { margin: 0; }
+    .sheet .hint { margin: -10px 0 0; font-size: 14px; }
+    .sheet input[type="text"], .sheet textarea {
+      width: 100%; padding: 13px 16px;
+      border: 1.5px solid var(--line); border-radius: 14px;
+      background: #fff; color: var(--ink);
+      font: 400 16px/1.4 var(--sans);
+    }
+    .sheet textarea { resize: vertical; min-height: 84px; }
+    .sheet textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    legend.label { padding: 0; }
+    .label { display: block; font: 400 13px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
+    .choices.two { grid-template-columns: 1fr 1fr; margin: 0; }
+    .counts { display: grid; gap: 18px; }
+    .count-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .count-head .label { margin: 0; }
+    .count-head .label small { display: block; font-size: 11px; letter-spacing: .06em; text-transform: none; color: var(--ink-soft); }
+    .count-head .stepper { width: 150px; flex: none; }
+    .stepper output { font: 600 19px/1 var(--sans); min-width: 2ch; text-align: center; color: var(--ink); }
+    .name-list { display: grid; gap: 10px; }
+    .name-list:not(:empty) { margin-top: 12px; }
+    .sheet .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .sheet .actions .btn:first-child { flex: 1; }
+    .btn.ghost.danger { color: var(--error); box-shadow: inset 0 0 0 1.5px var(--error); }
 
     /* Notes: little letters */
     .notes { display: grid; gap: 22px; }
@@ -168,6 +224,118 @@
     .note blockquote { margin: 0; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
     .note figcaption { margin-top: 10px; text-align: right; font: 400 30px/1.1 var(--script); color: var(--accent-dark); }
     .note figcaption small { display: block; font: 400 12px/1.4 var(--sans); color: var(--ink-soft); }
+
+    /* Cost calculator */
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 420px) { .fields { grid-template-columns: 1fr; } }
+    .money { position: relative; }
+    .money::after { content: "€"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); pointer-events: none; }
+    .money input {
+      width: 100%; padding: 13px 40px 13px 16px;
+      border: 1.5px solid var(--line); border-radius: 14px;
+      background: #fff; color: var(--ink);
+      font: 400 16px/1.4 var(--sans);
+    }
+    .money input[aria-invalid="true"] { border-color: var(--error); }
+    .bill {
+      margin: 30px 0 0; padding: 26px 24px 20px;
+      background: #fff; border-radius: 4px; border-top: 6px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(30, 32, 15, .12);
+    }
+    .bill div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+    .bill dt { color: var(--ink); }
+    .bill dt small { display: block; font-size: 13px; color: var(--ink-soft); }
+    .bill dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bill .total { border: 0; padding-top: 16px; }
+    .bill .total dt { font: 400 24px/1.3 var(--display); }
+    .bill .total dd { font: 400 clamp(26px, 8vw, 34px)/1.2 var(--display); color: var(--accent-dark); }
+    .fineprint { margin: 18px 0 0; font-size: 13px; color: var(--ink-soft); text-align: center; }
+    .save-status { min-height: 1.4em; margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--ink-soft); text-align: center; }
+    .save-status.bad { color: var(--error); font-weight: 600; }
+
+    /* Seating plan */
+    .plan-settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 28px; }
+    .setting { width: 180px; }
+    .setting label { text-align: center; }
+    .stepper { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 4px; }
+    .stepper button {
+      width: 40px; height: 40px; border: 0; border-radius: 50%;
+      background: var(--tint); color: var(--accent-dark); font: 400 22px/1 var(--sans); cursor: pointer;
+    }
+    .stepper input {
+      width: 4ch; padding: 0; border: 0; background: transparent; text-align: center;
+      font: 600 19px/1 var(--sans); color: var(--ink); -moz-appearance: textfield; appearance: textfield;
+    }
+    .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .tally .flag { color: var(--error); font-weight: 600; }
+
+    .planner { display: grid; gap: 24px; margin-top: 26px; }
+    .pool {
+      position: sticky; top: 0; z-index: 2;
+      max-height: 42vh; overflow: auto; overscroll-behavior: contain;
+      margin: 0 -36px; padding: 14px 36px;
+      background: var(--bg); box-shadow: 0 8px 12px -10px rgba(30, 32, 15, .25);
+    }
+    @media (max-width: 420px) { .pool { margin: 0 -20px; padding: 14px 20px; } }
+    .pool.over { background: var(--tint); }
+    .pool h3 { margin: 0 0 10px; font: 400 13px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+    .family { margin-bottom: 12px; }
+    .family-name { margin: 0 0 4px; font-size: 13px; color: var(--ink-soft); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .person {
+      padding: 5px 12px; border: 0; border-radius: 999px;
+      background: var(--tint); color: var(--ink);
+      font: 400 14px/1.3 var(--sans); text-align: left; cursor: grab;
+    }
+    .person.kid::before { content: "🧒 "; }
+    .person.picked, .seat.picked { outline: 3px solid var(--gold); outline-offset: 2px; }
+    @media (min-width: 900px) {
+      .planner { grid-template-columns: 250px 1fr; align-items: start; }
+      .pool { top: 16px; max-height: calc(100vh - 32px); margin: 0; padding: 16px; border-radius: 18px; background: var(--page); box-shadow: none; }
+    }
+
+    .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px 20px; }
+    .table {
+      position: relative; width: 100%; max-width: 340px; margin: 0 auto;
+      aspect-ratio: 1; container-type: inline-size;
+    }
+    .table-top {
+      position: absolute; inset: 29%; border-radius: 50%;
+      display: grid; place-content: center; text-align: center;
+      background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--tint-mid);
+    }
+    .table-top b { font: 400 6cqi/1.3 var(--display); color: var(--ink); }
+    .table-top small { font: 600 3.6cqi/1.3 var(--sans); color: var(--ink-soft); }
+    .table-top.full small { color: var(--accent); }
+    .seat {
+      position: absolute; transform: translate(-50%, -50%);
+      width: var(--w); height: 9cqi; padding: 0 4px;
+      border: 1.5px dashed var(--tint-mid); border-radius: 999px;
+      background: var(--bg); color: var(--ink-soft);
+      font: 600 clamp(9px, min(3.4cqi, calc(var(--w) / 5)), 13px)/1 var(--sans);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      cursor: pointer; transition: background .15s, border-color .15s;
+    }
+    .seat.taken { border: 0; background: var(--accent); color: var(--bg); cursor: grab; }
+    .seat.taken.kid { background: var(--tint-mid); color: var(--accent-dark); }
+    .picking .seat:not(.taken), .seat.over { border-color: var(--accent); background: #fff; color: var(--accent); }
+    .seat.taken.over { box-shadow: 0 0 0 3px var(--gold); }
+
+    .pick-bar {
+      position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 10;
+      transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px;
+      width: max-content; max-width: calc(100% - 32px);
+      padding: 6px 6px 6px 18px; border-radius: 999px;
+      background: var(--ink); color: #fff; font-size: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+    }
+    .pick-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pick-bar button {
+      flex: none; min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px;
+      background: rgba(255, 255, 255, .14); color: #fff; font: 600 13px/1 var(--sans); cursor: pointer;
+    }
+    .plan-actions { display: flex; justify-content: center; margin-top: 30px; }
 
     footer { padding: 16px 36px 40px; text-align: center; }
     footer p { font: 400 36px/1.2 var(--script); color: var(--ink); margin: 0; }
@@ -197,32 +365,165 @@
         <button class="btn ghost small" type="button" id="logout">Odjava</button>
       </div>
 
-      <section>
-        <div class="stats">
-          <div class="stat"><span>dolazi</span><b id="n-yes">0</b><small id="n-yes-split"></small></div>
-          <div class="stat"><span>ne dolazi</span><b id="n-no">0</b><small id="n-no-split"></small></div>
-        </div>
-        <p class="tally" id="tally"></p>
-      </section>
+      <nav class="tabs" role="tablist" aria-label="Odjeljci">
+        <button class="tab" type="button" role="tab" id="tab-btn-gosti" data-tab="gosti" aria-controls="tab-gosti">Gosti</button>
+        <button class="tab" type="button" role="tab" id="tab-btn-troskovi" data-tab="troskovi" aria-controls="tab-troskovi">Troškovi</button>
+        <button class="tab" type="button" role="tab" id="tab-btn-stolovi" data-tab="stolovi" aria-controls="tab-stolovi">Stolovi</button>
+      </nav>
 
-      <section>
-        <h2>Odgovori</h2>
-        <div class="choices" role="radiogroup" aria-label="Prikaži">
-          <label class="choice"><input type="radio" name="filter" value="all" checked><span>Svi</span></label>
-          <label class="choice"><input type="radio" name="filter" value="yes"><span>Dolaze</span></label>
-          <label class="choice"><input type="radio" name="filter" value="no"><span>Ne dolaze</span></label>
-        </div>
-        <ul class="guests" id="guests"></ul>
-      </section>
+      <div id="tab-gosti" role="tabpanel" aria-labelledby="tab-btn-gosti">
+        <section>
+          <div class="stats">
+            <div class="stat"><span>dolazi</span><b id="n-yes">0</b><small id="n-yes-split"></small></div>
+            <div class="stat"><span>ne dolazi</span><b id="n-no">0</b><small id="n-no-split"></small></div>
+          </div>
+          <p class="tally" id="tally"></p>
+        </section>
 
-      <section>
-        <h2>Poruke gostiju</h2>
-        <div class="notes" id="notes"></div>
-      </section>
+        <section>
+          <div class="section-head">
+            <h2>Odgovori</h2>
+            <button class="btn ghost small" type="button" id="add-guest">+ Dodaj gosta</button>
+          </div>
+          <div class="choices" role="radiogroup" aria-label="Prikaži">
+            <label class="choice"><input type="radio" name="filter" value="all" checked><span>Svi</span></label>
+            <label class="choice"><input type="radio" name="filter" value="yes"><span>Dolaze</span></label>
+            <label class="choice"><input type="radio" name="filter" value="no"><span>Ne dolaze</span></label>
+          </div>
+          <ul class="guests" id="guests"></ul>
+        </section>
+
+        <section>
+          <h2>Poruke gostiju</h2>
+          <div class="notes" id="notes"></div>
+        </section>
+      </div>
+
+      <div id="tab-troskovi" role="tabpanel" aria-labelledby="tab-btn-troskovi" hidden>
+        <section>
+          <h2>Kalkulator troškova</h2>
+          <div class="fields">
+            <div>
+              <label for="price-adult">Cijena po odrasloj osobi</label>
+              <div class="money"><input id="price-adult" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+            </div>
+            <div>
+              <label for="price-child">Cijena po djetetu</label>
+              <div class="money"><input id="price-child" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+            </div>
+          </div>
+          <dl class="bill" aria-live="polite">
+            <div><dt>Odrasli <small id="bill-adults-calc"></small></dt><dd id="bill-adults"></dd></div>
+            <div><dt>Djeca <small id="bill-kids-calc"></small></dt><dd id="bill-kids"></dd></div>
+            <div class="total"><dt>Ukupno</dt><dd id="bill-total"></dd></div>
+          </dl>
+          <p class="fineprint">Računa se prema gostima koji su potvrdili dolazak, pa se iznos sam ažurira kako stižu odgovori.</p>
+          <p class="save-status" id="status-prices" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <div id="tab-stolovi" role="tabpanel" aria-labelledby="tab-btn-stolovi" hidden>
+        <section>
+          <h2>Raspored stolova</h2>
+          <div class="plan-settings">
+            <div class="setting">
+              <label for="n-tables">Broj stolova</label>
+              <div class="stepper" data-field="tables">
+                <button type="button" data-step="-1" aria-label="Manje stolova">−</button>
+                <input id="n-tables" type="number" inputmode="numeric" min="1" max="60" data-field="tables">
+                <button type="button" data-step="1" aria-label="Više stolova">+</button>
+              </div>
+            </div>
+            <div class="setting">
+              <label for="n-size">Mjesta po stolu</label>
+              <div class="stepper" data-field="size">
+                <button type="button" data-step="-1" aria-label="Manje mjesta">−</button>
+                <input id="n-size" type="number" inputmode="numeric" min="2" max="16" data-field="size">
+                <button type="button" data-step="1" aria-label="Više mjesta">+</button>
+              </div>
+            </div>
+          </div>
+          <p class="tally" id="plan-tally"></p>
+          <p class="save-status" id="status-plan" aria-live="polite"></p>
+
+          <div class="planner" id="planner">
+            <aside class="pool" id="pool" aria-label="Neraspoređeni gosti"></aside>
+            <div class="tables" id="tables"></div>
+          </div>
+
+          <p class="fineprint">Dodirnite gosta pa slobodno mjesto (ili ga povucite mišem). Dodirom na zauzeto mjesto gosti mijenjaju mjesta.</p>
+          <div class="plan-actions">
+            <button class="btn ghost small" type="button" id="plan-clear">Isprazni sve stolove</button>
+          </div>
+
+          <div class="pick-bar" id="pick-bar" hidden>
+            <span id="pick-text"></span>
+            <button type="button" id="pick-unseat">Makni sa stola</button>
+            <button type="button" id="pick-cancel">Odustani</button>
+          </div>
+        </section>
+      </div>
 
       <footer><p>Veselimo se…</p></footer>
     </div>
   </main>
+
+  <dialog class="sheet" id="guest-dialog" aria-labelledby="guest-dialog-title">
+    <form id="guest-form" novalidate>
+      <h2 id="guest-dialog-title">Dodaj gosta</h2>
+      <p class="muted hint" id="guest-dialog-hint">Za goste koji su odgovorili kartom, porukom ili pozivom.</p>
+      <div>
+        <label for="g-name">Ime i prezime</label>
+        <input id="g-name" name="name" type="text" maxlength="100" autocomplete="off" required placeholder="npr. Ivana Horvat">
+      </div>
+
+      <fieldset>
+        <legend class="label">Dolaze li?</legend>
+        <div class="choices two">
+          <label class="choice"><input type="radio" name="attending" value="yes" checked><span>Dolaze</span></label>
+          <label class="choice"><input type="radio" name="attending" value="no"><span>Ne dolaze</span></label>
+        </div>
+      </fieldset>
+
+      <!-- One required name field per extra adult / per child; the first adult is the name above -->
+      <fieldset class="counts" id="g-counts">
+        <div>
+          <div class="count-head">
+            <span class="label" id="g-adults-label">Odrasli <small>(uključujući osobu gore)</small></span>
+            <div class="stepper" data-min="1" data-max="10" data-list="g-adult-names">
+              <button type="button" data-step="-1" aria-label="Manje odraslih">−</button>
+              <output aria-labelledby="g-adults-label" aria-live="polite">1</output>
+              <button type="button" data-step="1" aria-label="Više odraslih">+</button>
+            </div>
+          </div>
+          <div class="name-list" id="g-adult-names" data-offset="1" data-placeholder="{n}. odrasla osoba – ime i prezime"></div>
+        </div>
+        <div>
+          <div class="count-head">
+            <span class="label" id="g-kids-label">Djeca</span>
+            <div class="stepper" data-min="0" data-max="10" data-list="g-child-names">
+              <button type="button" data-step="-1" aria-label="Manje djece">−</button>
+              <output aria-labelledby="g-kids-label" aria-live="polite">0</output>
+              <button type="button" data-step="1" aria-label="Više djece">+</button>
+            </div>
+          </div>
+          <div class="name-list" id="g-child-names" data-offset="0" data-placeholder="{n}. dijete – ime i prezime"></div>
+        </div>
+      </fieldset>
+
+      <div>
+        <label for="g-note">Napomena (opcionalno)</label>
+        <textarea id="g-note" name="note" maxlength="1000" placeholder="npr. poruka s kartice"></textarea>
+      </div>
+
+      <p class="form-error" role="alert" hidden>Nije spremljeno. Pokušajte ponovno.</p>
+      <div class="actions">
+        <button class="btn" type="submit"><span class="spinner" aria-hidden="true"></span>Spremi</button>
+        <button class="btn ghost" type="button" id="g-cancel">Odustani</button>
+        <button class="btn ghost danger" type="button" id="g-delete" hidden><span class="spinner" aria-hidden="true"></span>Obriši</button>
+      </div>
+    </form>
+  </dialog>
 
   <script>
     (() => {
@@ -256,15 +557,17 @@
         : "";
       const norm = (s) => s.trim().toLocaleLowerCase("hr").replace(/\s+/g, " ");
 
-      async function load(password) {
-        const res = await fetch("/api/rsvps", {
+      // Without `extra` this loads everything; with { save } it saves prices or the plan.
+      // 409 means someone else saved first; the body then carries their version.
+      async function call(password, extra) {
+        const res = await fetch("/api/admin", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password }),
+          body: JSON.stringify({ password, ...extra }),
         });
         if (res.status === 401) throw Object.assign(new Error("unauthorized"), { auth: true });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return (await res.json()).rsvps;
+        if (!res.ok && res.status !== 409) throw new Error(`HTTP ${res.status}`);
+        return res.json();
       }
 
       // Guests can re-send the form ("Pošalji još jednu potvrdu"). The newest reply per name
@@ -279,12 +582,19 @@
         });
       }
 
+      function headcount() {
+        const yes = rsvps.filter((r) => !r.old && r.attending);
+        return {
+          yes,
+          adults: yes.reduce((s, r) => s + r.adults, 0),
+          kids: yes.reduce((s, r) => s + r.children, 0),
+        };
+      }
+
       function renderStats() {
         const current = rsvps.filter((r) => !r.old);
-        const yes = current.filter((r) => r.attending);
         const no = current.filter((r) => !r.attending);
-        const adults = yes.reduce((s, r) => s + r.adults, 0);
-        const kids = yes.reduce((s, r) => s + r.children, 0);
+        const { yes, adults, kids } = headcount();
 
         $("n-yes").textContent = adults + kids;
         $("n-yes-split").textContent = `${adults} odr. · ${kids} dj.`;
@@ -329,6 +639,11 @@
 
           const meta = el("p", "guest-meta", date(r.createdAt));
           if (r.old) meta.append(" · ", el("span", "flag", "starija prijava, ne broji se"));
+          if (r.manual) meta.append(" · dodano ručno");
+          const edit = el("button", "link", "Uredi");
+          edit.type = "button";
+          edit.addEventListener("click", () => openGuest(r));
+          meta.append(" · ", edit);
           li.append(meta);
           list.append(li);
         }
@@ -349,15 +664,475 @@
         }
       }
 
-      function render() { renderStats(); renderGuests(); renderNotes(); }
+      // ---- Saving ----
+      // Prices and the seating plan are saved to the server shortly after each change, so they're
+      // the same on every device. A save only goes through if nobody saved in the meantime (e.g. on
+      // the other phone); if somebody did, their version is loaded instead of being overwritten.
+      const STATUS = {
+        saving: "Spremam…",
+        saved: "Spremljeno ✓",
+        error: "Nije spremljeno. Provjerite vezu, pa napravite promjenu ponovno.",
+        conflict: "U međuvremenu je spremljena promjena s drugog uređaja, pa je učitana ta verzija.",
+      };
+      function synced(kind, { get, set }) {
+        const status = $(`status-${kind}`);
+        let version = null, timer = null, saving = null, again = false;
+        const show = (state) => {
+          status.textContent = STATUS[state] ?? "";
+          status.classList.toggle("bad", state === "error" || state === "conflict");
+        };
+        function save() {
+          clearTimeout(timer);
+          timer = null;
+          if (saving) { again = true; return saving; }
+          show("saving");
+          saving = call(store.get(), { save: { kind, data: get(), version } })
+            .then((res) => {
+              version = res.version;
+              if (res.conflict) { set(res.data); show("conflict"); } else show("saved");
+            })
+            .catch((err) => { console.error(err); show("error"); })
+            .finally(() => {
+              saving = null;
+              if (again) { again = false; return save(); }
+            });
+          return saving;
+        }
+        return {
+          load({ data, version: v }) { version = v; set(data); show(); },
+          change() { show("saving"); clearTimeout(timer); timer = setTimeout(save, 600); },
+          busy: () => Boolean(timer || saving),
+          flush: () => (timer ? save() : saving ?? Promise.resolve()),
+        };
+      }
+
+      // ---- Cost calculator ----
+      const eur = new Intl.NumberFormat("hr-HR", { style: "currency", currency: "EUR" });
+      const priceInputs = { adult: $("price-adult"), child: $("price-child") };
+      const prices = { adult: "", child: "" };
+      const pricesSync = synced("prices", {
+        get: () => prices,
+        set: (data) => {
+          for (const [k, input] of Object.entries(priceInputs)) input.value = prices[k] = data?.[k] ?? "";
+          renderCost();
+        },
+      });
+
+      // Accepts "85", "85,50", "85.50" and "1.234,50".
+      function parsePrice(s) {
+        s = s.replace(/[\s€]/g, "");
+        if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+        const n = s === "" ? 0 : Number(s);
+        return Number.isFinite(n) && n >= 0 ? n : NaN;
+      }
+
+      function renderCost() {
+        const { adults, kids } = headcount();
+        const pa = parsePrice(prices.adult), pc = parsePrice(prices.child);
+        priceInputs.adult.setAttribute("aria-invalid", Number.isNaN(pa));
+        priceInputs.child.setAttribute("aria-invalid", Number.isNaN(pc));
+        const line = (n, p) => Number.isNaN(p) ? "–" : eur.format(n * p);
+        $("bill-adults-calc").textContent = `${adults} × ${Number.isNaN(pa) ? "?" : eur.format(pa)}`;
+        $("bill-kids-calc").textContent = `${kids} × ${Number.isNaN(pc) ? "?" : eur.format(pc)}`;
+        $("bill-adults").textContent = line(adults, pa);
+        $("bill-kids").textContent = line(kids, pc);
+        $("bill-total").textContent = Number.isNaN(pa) || Number.isNaN(pc) ? "–" : eur.format(adults * pa + kids * pc);
+      }
+
+      for (const [k, input] of Object.entries(priceInputs)) {
+        input.addEventListener("input", () => {
+          prices[k] = input.value;
+          pricesSync.change();
+          renderCost();
+        });
+      }
+
+      // ---- Seating plan ----
+      // plan.seat maps "table:seat" (both 0-based) to a person key. Seats beyond the current
+      // table/seat count are kept, so lowering the count by mistake and raising it again restores them.
+      const plan = { tables: 8, size: 10, seat: {} };
+      const planSync = synced("plan", {
+        get: () => plan,
+        set: (data) => {
+          Object.assign(plan, { tables: 8, size: 10, seat: {} }, data);
+          renderPlan();
+        },
+      });
+      const savePlan = () => planSync.change();
+      const inRange = (at) => { const [t, s] = at.split(":").map(Number); return t < plan.tables && s < plan.size; };
+      let picked = null; // key of the person tapped, waiting for a seat
+
+      // Everyone coming, one entry per person. Keys are built from names rather than RSVP ids,
+      // so a guest who re-sends the form keeps their seat.
+      function coming() {
+        const list = [];
+        const seen = new Set();
+        for (const r of rsvps) {
+          if (r.old || !r.attending) continue;
+          const add = (name, kid) => {
+            const base = `${norm(r.name)}|${norm(name)}`;
+            let key = base;
+            for (let i = 2; seen.has(key); i++) key = `${base}#${i}`;
+            seen.add(key);
+            list.push({ key, name, kid, family: r.name });
+          };
+          // Older RSVPs have counts but no names.
+          for (let i = 0; i < r.adults; i++) add(r.adultNames[i] || `${r.name} – gost ${i + 1}`, false);
+          for (let i = 0; i < r.children; i++) add(r.childNames[i] || `${r.name} – dijete ${i + 1}`, true);
+        }
+        return list;
+      }
+
+      // "Ana Horvat" → "Ana H."
+      const shortName = (name) => {
+        const w = name.trim().split(/\s+/);
+        const last = w[w.length - 1];
+        return w.length > 1 && /^\p{L}/u.test(last) ? `${w[0]} ${last[0]}.` : name;
+      };
+
+      function place(key, at) {
+        const from = Object.keys(plan.seat).find((a) => plan.seat[a] === key && inRange(a));
+        for (const a of Object.keys(plan.seat)) if (plan.seat[a] === key) delete plan.seat[a];
+        const occupant = plan.seat[at];
+        plan.seat[at] = key;
+        if (occupant && from) plan.seat[from] = occupant; // swap; from the pool, the occupant goes back to the pool
+        savePlan();
+      }
+
+      function unseat(key) {
+        for (const a of Object.keys(plan.seat)) if (plan.seat[a] === key) delete plan.seat[a];
+        savePlan();
+      }
+
+      function renderPlan() {
+        const people = coming();
+        const byKey = new Map(people.map((p) => [p.key, p]));
+
+        // Forget people who are no longer coming.
+        let changed = false;
+        for (const [at, key] of Object.entries(plan.seat)) if (!byKey.has(key)) { delete plan.seat[at]; changed = true; }
+        if (changed) savePlan();
+        if (picked && !byKey.has(picked)) picked = null;
+
+        const seated = new Map(Object.entries(plan.seat).filter(([at]) => inRange(at)).map(([at, key]) => [key, at]));
+
+        // Keep keyboard focus on the same seat/person across the re-render.
+        const f = document.activeElement;
+        const refocus = f?.dataset?.at ? `.seat[data-at="${f.dataset.at}"]`
+          : f?.classList?.contains("person") ? `.person[data-key="${CSS.escape(f.dataset.key)}"]` : null;
+
+        for (const input of document.querySelectorAll(".plan-settings input")) {
+          if (input !== f) input.value = plan[input.dataset.field];
+        }
+
+        const capacity = plan.tables * plan.size;
+        const tally = $("plan-tally");
+        tally.replaceChildren();
+        [["Raspoređeno", `${seated.size} / ${people.length}`], ["Mjesta", capacity]].forEach(([label, n]) => {
+          const s = el("span", null, `${label}: `);
+          s.append(el("strong", null, n));
+          tally.append(s);
+        });
+        if (capacity < people.length) tally.append(el("span", "flag", `Nedostaje mjesta: ${people.length - capacity}`));
+
+        // Unseated guests, grouped by family
+        const pool = $("pool");
+        const waiting = people.filter((p) => !seated.has(p.key));
+        pool.replaceChildren(el("h3", null, `Neraspoređeni (${waiting.length})`));
+        if (!waiting.length) pool.append(el("p", "empty", people.length ? "Svi su raspoređeni 🎉" : "Još nitko nije potvrdio dolazak."));
+        const families = new Map();
+        for (const p of waiting) {
+          if (!families.has(p.family)) families.set(p.family, []);
+          families.get(p.family).push(p);
+        }
+        for (const [family, members] of families) {
+          const box = el("div", "family");
+          const chips = el("div", "chips");
+          for (const p of members) {
+            const b = el("button", `person${p.kid ? " kid" : ""}${p.key === picked ? " picked" : ""}`, p.name);
+            b.type = "button";
+            b.draggable = true;
+            b.dataset.key = p.key;
+            b.setAttribute("aria-pressed", p.key === picked);
+            chips.append(b);
+          }
+          box.append(el("p", "family-name", family), chips);
+          pool.append(box);
+        }
+
+        // Round tables with seats evenly spaced around them
+        const R = 37; // seat centre distance from table centre, in % of the table's width
+        const w = Math.min(26, (2 * Math.PI * R) / plan.size - 2);
+        const tables = $("tables");
+        tables.replaceChildren();
+        for (let t = 0; t < plan.tables; t++) {
+          const table = el("div", "table");
+          table.style.setProperty("--w", `${w}cqi`);
+          let taken = 0;
+          for (let s = 0; s < plan.size; s++) {
+            const at = `${t}:${s}`;
+            const p = byKey.get(plan.seat[at]);
+            const a = (s / plan.size) * 2 * Math.PI - Math.PI / 2;
+            const seat = el("button", "seat", p ? shortName(p.name) : s + 1);
+            seat.type = "button";
+            seat.dataset.at = at;
+            seat.style.left = `${50 + R * Math.cos(a)}%`;
+            seat.style.top = `${50 + R * Math.sin(a)}%`;
+            if (p) {
+              taken++;
+              seat.classList.add("taken");
+              seat.classList.toggle("kid", p.kid);
+              seat.classList.toggle("picked", p.key === picked);
+              seat.dataset.key = p.key;
+              seat.draggable = true;
+              seat.title = p.name;
+            }
+            seat.setAttribute("aria-label", `Stol ${t + 1}, mjesto ${s + 1}: ${p ? p.name : "slobodno"}`);
+            table.append(seat);
+          }
+          const top = el("div", `table-top${taken === plan.size ? " full" : ""}`);
+          top.append(el("b", null, `Stol ${t + 1}`), el("small", null, `${taken} / ${plan.size}`));
+          table.prepend(top);
+          tables.append(table);
+        }
+
+        $("planner").classList.toggle("picking", !!picked);
+        const bar = $("pick-bar");
+        bar.hidden = !picked;
+        if (picked) {
+          const p = byKey.get(picked);
+          $("pick-text").textContent = `${p.name} → odaberite mjesto`;
+          $("pick-unseat").hidden = !seated.has(picked);
+        }
+
+        if (refocus) document.querySelector(refocus)?.focus();
+      }
+
+      const planner = $("planner");
+      planner.addEventListener("click", (e) => {
+        const person = e.target.closest(".person");
+        const seat = e.target.closest(".seat");
+        if (person) {
+          picked = picked === person.dataset.key ? null : person.dataset.key;
+        } else if (seat) {
+          const occupant = seat.dataset.key;
+          if (!picked) picked = occupant ?? null;
+          else if (picked === occupant) picked = null;
+          else { place(picked, seat.dataset.at); picked = null; }
+        } else if (picked && e.target.closest(".pool")) {
+          unseat(picked); // tapping the pool sends the picked guest back
+          picked = null;
+        } else return;
+        renderPlan();
+      });
+
+      // Drag and drop (mouse); on phones the tap flow above does the same.
+      const dropTarget = (e) => e.target.closest?.(".seat, .pool");
+      planner.addEventListener("dragstart", (e) => {
+        const key = e.target.closest?.("[data-key]")?.dataset.key;
+        if (!key) return;
+        e.dataTransfer.setData("text/plain", key);
+        e.dataTransfer.effectAllowed = "move";
+      });
+      planner.addEventListener("dragover", (e) => {
+        const t = dropTarget(e);
+        if (!t) return;
+        e.preventDefault();
+        t.classList.add("over");
+      });
+      planner.addEventListener("dragleave", (e) => {
+        const t = dropTarget(e);
+        if (t && !t.contains(e.relatedTarget)) t.classList.remove("over");
+      });
+      planner.addEventListener("drop", (e) => {
+        const t = dropTarget(e);
+        const key = e.dataTransfer.getData("text/plain");
+        if (!t || !key) return;
+        e.preventDefault();
+        if (t.classList.contains("seat")) place(key, t.dataset.at);
+        else unseat(key);
+        picked = null;
+        renderPlan();
+      });
+
+      document.querySelectorAll(".plan-settings .stepper").forEach((st) => {
+        const input = st.querySelector("input");
+        const field = st.dataset.field;
+        const set = (n) => {
+          if (!(n >= +input.min && n <= +input.max)) return;
+          plan[field] = n;
+          savePlan();
+          renderPlan();
+        };
+        st.addEventListener("click", (e) => {
+          const step = +e.target.closest("button")?.dataset.step || 0;
+          if (step) set(Math.min(+input.max, Math.max(+input.min, plan[field] + step)));
+        });
+        input.addEventListener("input", () => set(Math.round(+input.value)));
+        input.addEventListener("change", () => { input.value = plan[field]; });
+      });
+
+      $("pick-cancel").addEventListener("click", () => { picked = null; renderPlan(); });
+      $("pick-unseat").addEventListener("click", () => { unseat(picked); picked = null; renderPlan(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && picked) { picked = null; renderPlan(); }
+      });
+      $("plan-clear").addEventListener("click", () => {
+        if (!confirm("Isprazniti sve stolove? Svi gosti vraćaju se među neraspoređene.")) return;
+        plan.seat = {};
+        picked = null;
+        savePlan();
+        renderPlan();
+      });
+
+      // ---- Adding guests by hand (replies on paper cards, by phone…) and editing any reply ----
+      // New ones are saved as regular RSVPs marked `manual`, so they count everywhere like online replies.
+      const dialog = $("guest-dialog");
+      const gForm = $("guest-form");
+      const gCounts = $("g-counts");
+      const gError = gForm.querySelector(".form-error");
+      let editing = null; // id of the RSVP being edited
+
+      // Same as on the invite: one required name field per extra person, keeping what was typed.
+      function setCount(stepper, count, names) {
+        stepper.querySelector("output").value = count;
+        const list = $(stepper.dataset.list);
+        const wanted = Math.max(0, count - +list.dataset.offset);
+        while (list.children.length > wanted) list.lastElementChild.remove();
+        while (list.children.length < wanted) {
+          const n = list.children.length + 1 + +list.dataset.offset;
+          const input = document.createElement("input");
+          input.type = "text";
+          input.required = true;
+          input.maxLength = 100;
+          input.autocomplete = "off";
+          input.placeholder = input.ariaLabel = list.dataset.placeholder.replace("{n}", n);
+          list.append(input);
+        }
+        names?.forEach((name, i) => { if (list.children[i]) list.children[i].value = name; });
+      }
+
+      function toggleCounts() {
+        gCounts.hidden = gCounts.disabled = gForm.elements.attending.value !== "yes";
+      }
+
+      function openGuest(r) {
+        editing = r?.id ?? null;
+        gForm.reset();
+        gError.hidden = true;
+        $("guest-dialog-title").textContent = r ? "Uredi gosta" : "Dodaj gosta";
+        $("guest-dialog-hint").hidden = !!r;
+        $("g-delete").hidden = !r;
+        gForm.elements.name.value = r?.name ?? "";
+        gForm.elements.note.value = r?.note ?? "";
+        gForm.elements.attending.value = r && !r.attending ? "no" : "yes";
+        const [adultStepper, kidStepper] = gCounts.querySelectorAll(".stepper");
+        setCount(adultStepper, 0); // clear names left over from the last guest
+        setCount(kidStepper, 0);
+        setCount(adultStepper, Math.max(1, r?.adults ?? 1), r?.adultNames.slice(1));
+        setCount(kidStepper, r?.children ?? 0, r?.childNames);
+        toggleCounts();
+        dialog.showModal();
+      }
+
+      // Save or delete, then reload so totals, costs and the seating plan include the change.
+      async function guestCall(btn, extra) {
+        btn.classList.add("loading");
+        gError.hidden = true;
+        try {
+          await call(store.get(), extra);
+          dialog.close();
+          await open(store.get(), refreshBtn);
+        } catch (err) {
+          console.error(err);
+          gError.hidden = false;
+        } finally {
+          btn.classList.remove("loading");
+        }
+      }
+
+      $("add-guest").addEventListener("click", () => openGuest(null));
+      $("g-cancel").addEventListener("click", () => dialog.close());
+      gForm.addEventListener("change", toggleCounts);
+      gForm.addEventListener("input", (e) => e.target.setCustomValidity?.(""));
+      gCounts.addEventListener("click", (e) => {
+        const step = +e.target.closest("button")?.dataset.step || 0;
+        if (!step) return;
+        const st = e.target.closest(".stepper");
+        setCount(st, Math.min(+st.dataset.max, Math.max(+st.dataset.min, +st.querySelector("output").value + step)));
+        if (step > 0) $(st.dataset.list).lastElementChild?.focus();
+      });
+
+      gForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const empty = [...gForm.querySelectorAll('input[type="text"]:enabled')].find((i) => !i.value.trim());
+        if (empty) {
+          empty.setCustomValidity("Upišite ime i prezime");
+          empty.reportValidity();
+          return;
+        }
+        const coming = gForm.elements.attending.value === "yes";
+        const name = gForm.elements.name.value.trim();
+        const namesIn = (id) => [...$(id).querySelectorAll("input")].map((i) => i.value.trim());
+        const adultNames = coming ? [name, ...namesIn("g-adult-names")] : [];
+        const childNames = coming ? namesIn("g-child-names") : [];
+        const guest = {
+          name,
+          attending: coming,
+          adults: adultNames.length,
+          children: childNames.length,
+          adultNames,
+          childNames,
+          note: gForm.elements.note.value.trim(),
+        };
+        guestCall(gForm.querySelector('[type="submit"]'), { guest, id: editing });
+      });
+
+      $("g-delete").addEventListener("click", (e) => {
+        if (!confirm(`Obrisati „${gForm.elements.name.value.trim()}” s popisa gostiju?`)) return;
+        guestCall(e.currentTarget, { deleteGuest: editing });
+      });
+
+      // ---- Tabs ----
+      const TABS = ["gosti", "troskovi", "stolovi"];
+      const tabButtons = [...document.querySelectorAll(".tab")];
+      function showTab(name, focus) {
+        if (!TABS.includes(name)) name = TABS[0];
+        for (const b of tabButtons) {
+          const on = b.dataset.tab === name;
+          b.setAttribute("aria-selected", on);
+          b.tabIndex = on ? 0 : -1;
+          $(`tab-${b.dataset.tab}`).hidden = !on;
+          if (on && focus) b.focus();
+        }
+        document.querySelector(".card").classList.toggle("wide", name === "stolovi");
+        history.replaceState(null, "", `#${name}`);
+      }
+      tabButtons.forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+      $("dash").querySelector(".tabs").addEventListener("keydown", (e) => {
+        const dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!dir) return;
+        const i = TABS.indexOf(document.querySelector('.tab[aria-selected="true"]').dataset.tab);
+        showTab(TABS[(i + dir + TABS.length) % TABS.length], true);
+      });
+      showTab(location.hash.slice(1));
+
+      function render() { renderStats(); renderGuests(); renderNotes(); renderCost(); renderPlan(); }
+
+      const syncs = [pricesSync, planSync];
+      const flushAll = () => Promise.all(syncs.map((s) => s.flush()));
 
       async function open(password, btn) {
         btn?.classList.add("loading");
         try {
-          rsvps = markSuperseded(await load(password));
+          await flushAll(); // so a refresh doesn't load over changes that are still being saved
+          const data = await call(password);
+          rsvps = markSuperseded(data.rsvps);
           store.set(password);
           $("login").hidden = true;
           $("dash").hidden = false;
+          pricesSync.load(data.settings.prices);
+          planSync.load(data.settings.plan);
           render();
         } catch (err) {
           if (err.auth) store.clear();
@@ -377,15 +1152,21 @@
         open(loginForm.elements.password.value, loginBtn);
       });
       refreshBtn.addEventListener("click", () => open(store.get(), refreshBtn));
-      $("logout").addEventListener("click", () => {
+      $("logout").addEventListener("click", async () => {
+        await flushAll();
         store.clear();
         rsvps = [];
+        picked = null;
         loginForm.reset();
         $("dash").hidden = true;
         $("login").hidden = false;
         loginForm.elements.password.focus();
       });
       document.querySelectorAll('input[name="filter"]').forEach((i) => i.addEventListener("change", renderGuests));
+
+      // Save right away when the phone switches apps, and warn before closing with unsaved changes.
+      document.addEventListener("visibilitychange", () => { if (document.hidden) flushAll(); });
+      addEventListener("beforeunload", (e) => { if (syncs.some((s) => s.busy())) e.preventDefault(); });
 
       const saved = store.get();
       if (saved) open(saved);
