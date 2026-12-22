@@ -3,7 +3,7 @@
 // falls back to the YouTube video, which works on Android and desktop but not iOS Safari.
 (() => {
   const AUDIO_SRC = "/audio/song.mp3";   // put the file in public/audio/; "" to always use YouTube
-  const VIDEO_ID = "dJZcpd_sqUg";        // Halid Muslimović – Nevjesta
+  const VIDEO_ID = "b-tAGi8-Kbs";
   const START_AT = 0;                    // seconds into the song to start from
   const VOLUME = 0.7;                    // 0–1, faded in (iOS ignores volume and plays at device volume)
 
